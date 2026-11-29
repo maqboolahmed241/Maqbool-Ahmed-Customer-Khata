@@ -28,16 +28,14 @@ public class MainActivity extends Activity {
  @JavascriptInterface public void openSmsComposer(String phone,String text){runOnUiThread(()->{try{Intent intent=new Intent(Intent.ACTION_SENDTO,Uri.parse("smsto:"+phone));intent.putExtra("sms_body",text);startActivity(intent);}catch(Exception e){web.evaluateJavascript("alert('SMS ایپ نہیں کھل سکی۔')",null);}});}
  @JavascriptInterface public void selectBackupFolder(){runOnUiThread(()->{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);startActivityForResult(i,PICK_FOLDER);});}
  @JavascriptInterface public void saveBackup(String name,String json){runOnUiThread(()->saveBackupFile(name,json));}
- @JavascriptInterface public void pickContact(){runOnUiThread(()->{try{Intent i=new Intent(Intent.ACTION_PICK,ContactsContract.Contacts.CONTENT_URI);startActivityForResult(i,PICK_CONTACT);}catch(Exception e){web.evaluateJavascript("alert('رابطوں کی فہرست نہیں کھل سکی۔')",null);}});}
+ @JavascriptInterface public void pickContact(){runOnUiThread(()->{try{Intent i=new Intent(Intent.ACTION_PICK,ContactsContract.CommonDataKinds.Phone.CONTENT_URI);i.setType(ContactsContract.CommonDataKinds.Phone.CONTENT_TYPE);startActivityForResult(i,PICK_CONTACT);}catch(Exception e){web.evaluateJavascript("alert('فون نمبر والے رابطے نہیں کھل سکے۔ آپ نمبر خود درج کر سکتے ہیں۔')",null);}});}
  },"AndroidBridge");
  web.setWebChromeClient(new WebChromeClient(){@Override public boolean onShowFileChooser(WebView v,ValueCallback<Uri[]> cb,FileChooserParams p){if(upload!=null)upload.onReceiveValue(null);upload=cb;try{startActivityForResult(p.createIntent(),PICK);return true;}catch(Exception e){upload=null;return false;}}});setContentView(web);if(state==null)web.loadUrl("file:///android_asset/index.html");else web.restoreState(state);
  }
- private void fillSelectedContact(Uri contactUri){
+ private void fillSelectedContact(Uri phoneUri){
   String name="",phone="";
-  try(Cursor c=getContentResolver().query(contactUri,new String[]{ContactsContract.Contacts._ID,ContactsContract.Contacts.DISPLAY_NAME},null,null,null)){
-   if(c!=null&&c.moveToFirst()){String id=c.getString(0);name=c.getString(1);
-    try(Cursor p=getContentResolver().query(ContactsContract.CommonDataKinds.Phone.CONTENT_URI,new String[]{ContactsContract.CommonDataKinds.Phone.NUMBER},ContactsContract.CommonDataKinds.Phone.CONTACT_ID+"=?",new String[]{id},null)){if(p!=null&&p.moveToFirst())phone=p.getString(0);}
-   }
+  try(Cursor c=getContentResolver().query(phoneUri,new String[]{ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,ContactsContract.CommonDataKinds.Phone.NUMBER},null,null,null)){
+   if(c!=null&&c.moveToFirst()){name=c.getString(0);phone=c.getString(1);}
   }catch(Exception ignored){}
   try{web.evaluateJavascript("window.onContactPicked("+JSONObject.quote(name)+","+JSONObject.quote(phone)+")",null);}catch(Exception ignored){}
  }
